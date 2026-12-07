@@ -74,14 +74,14 @@ TOPIC_TRAIN_SAMPLE_STRATA ?= newspaper,decade
 TOPIC_TRAIN_SAMPLE_MIN_PER_STRATUM ?= 0
 # Maximum number of samples per stratum. This is a safeguard against over-representing;
 # currently set to 1000 for testing, later to be increased to 10000 for the final run. The final run will also use a larger sample size.
-TOPIC_TRAIN_SAMPLE_MAX_PER_STRATUM ?= 1000
+TOPIC_TRAIN_SAMPLE_MAX_PER_STRATUM ?= 2000
 
 # MALLET binary (version-pinned per training run).
 MALLET ?= ./mallet-2.1.0/bin/mallet
 TOPIC_TRAIN_MALLET_VERSION ?= 2.1.0
 
 # MALLET training hyperparameters.
-MALLET_NUM_TOPICS ?= 2000
+MALLET_NUM_TOPICS ?= 1000
 MALLET_TRAIN_ITERATIONS ?= 500
 MALLET_OPTIMIZE_INTERVAL ?= 10
 MALLET_OPTIMIZE_BURN_IN ?= 100
