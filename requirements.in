@@ -1,0 +1,10 @@
+# Top-level dependencies. Edit this file, then regenerate the lock file:
+#   uv pip compile requirements.in -o requirements.txt
+-e ./cookbook/lib
+impresso-mallet-lda @ git+https://github.com/impresso/impresso-mallet-topic-inference.git@main#subdirectory=lib
+python-dotenv
+smart-open[s3]
+boto3==1.35.95
+jq
+ujson
+openai

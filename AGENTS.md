@@ -34,12 +34,14 @@ outputs produced here.
 ## Environment And Tooling
 
 - Python target version is 3.11.
-- Always run Python commands inside a project virtual environment. Prefer the
-  Pipenv environment defined by `Pipfile` and use `pipenv run ...` for scripts,
-  checks, and one-off inspection commands.
-- A `.venv/` or plain `venv/` directory is acceptable if it contains the same project
-  dependencies, but do not rely on system Python for this repository.
-- Dependencies are declared in `Pipfile`; `impresso-cookbook` is installed
+- Always run Python commands inside a project virtual environment. Use the uv-managed
+  `.venv/` (`uv venv --python 3.11 && uv pip sync requirements.txt`) and
+  `uv run ...` for scripts, checks, and one-off inspection commands.
+- Do not rely on system Python for this repository, and do not reintroduce
+  Pipenv or Poetry files.
+- Top-level dependencies are declared in `requirements.in` and locked in
+  `requirements.txt` (regenerate with
+  `uv pip compile requirements.in -o requirements.txt --python-version 3.11`); `impresso-cookbook` is installed
   editable from `./cookbook/lib`. `impresso-mallet-lda` comes from the downstream
   inference repository's `lib/` directory.
 - MALLET requires Java. The MALLET binary is controlled by the `MALLET` Makefile
@@ -66,7 +68,7 @@ Keep `make` as the command name in Makefiles and user-facing documentation. Do
 not rename recipes, help text, docs, or `$(MAKE)` calls to `remake`.
 
 When combining Python and Make locally, prefer activating the virtual
-environment first or use `pipenv run remake ...` so Python helpers resolve the
+environment first or use `uv run remake ...` so Python helpers resolve the
 project dependencies (`smart_open`, `openai`, `impresso-cookbook`, etc.).
 
 ## Main Pipeline
@@ -238,8 +240,8 @@ ci_id<TAB>DUMMY<TAB>lemma1 lemma2 lemma3 ...
 Low-risk checks:
 
 ```bash
-pipenv run python -m unittest discover -s tests
-pipenv run python -m py_compile lib/*.py
+uv run python -m unittest discover -s tests
+uv run python -m py_compile lib/*.py
 remake help-topic-training
 ./mallet/bin/mallet --help
 ```
