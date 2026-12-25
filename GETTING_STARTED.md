@@ -210,7 +210,8 @@ Versioned scripts in `scripts/` automate all four languages (`de`, `fr`, `en`, `
 ./scripts/prepare-v3.0.0.sh
 
 # Step 2: Review diagnostics (singletons and rare words) in build.d/ or logs/
-# Update resources/exclude-vocab/<lang>.txt if extra OCR artifacts appear.
+# If extra OCR artifacts appear, update resources/exclude-vocab/<lang>.txt and rebuild vocab + eligible texts:
+#   remake topic-training-apply-exclusions-<lang> CFG=<cfg> TOPIC_TRAIN_FORCE_S3_OVERWRITE=TRUE
 
 # Step 3: Train models (sample -> MALLET import -> LDA train -> descriptions -> LLM labels -> smoke infer)
 ./scripts/train-v3.0.0.sh
@@ -239,6 +240,8 @@ remake topic-training-eligible-de CFG=$CFG
 # 3. Check rare and singleton diagnostics
 remake topic-training-singleton-lemmas-de CFG=$CFG
 remake topic-training-rare-docfreq-negative-lemmas-de CFG=$CFG
+# If you changed the exclusion lists, rebuild vocab + eligible texts before sampling:
+remake topic-training-apply-exclusions-de CFG=$CFG TOPIC_TRAIN_FORCE_S3_OVERWRITE=TRUE
 
 # 4. Sample and Train
 remake topic-training-sample-de CFG=$CFG

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # train-v3.0.0.sh
 #
-# Runs the full training pipeline (vocab + eligible + sample + train + describe
+# Runs training from existing eligible texts (sample + train + describe + label
 # + smoke-infer) for all four v3.0.0 language configs, one language at a time.
-# Make stamps skip already-completed steps, so eligible texts are not re-extracted
-# if prepare-v3.0.0.sh has already run successfully.
+# Vocabulary and eligible texts are not rebuilt; sampling fails if the eligible
+# texts are older than the vocabulary.
 #
 # Usage:
 #   ./scripts/train-v3.0.0.sh
@@ -17,8 +17,8 @@
 #   COLLECTION_JOBS               Number of parallel newspaper jobs (default: nproc/2)
 #   MAX_LOAD                      System load limit for GNU parallel (default: nproc)
 #
-# Prerequisites: run prepare-v3.0.0.sh and review/update exclude-vocab files
-# before invoking this script.
+# Prerequisites: run prepare-v3.0.0.sh and review the diagnostics. If you change the
+# exclude-vocab files, run topic-training-apply-exclusions-<lang> first.
 #
 # Logs: logs/train-v3.0.0-<timestamp>.log (combined stdout+stderr)
 

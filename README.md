@@ -385,7 +385,8 @@ For a standard training run across the corpus, versioned bash wrappers in `scrip
 ./scripts/prepare-v3.0.0.sh
 
 # 2. Review diagnostic outputs (singletons & rare words) in build.d/ or logs/
-# Add noise terms to resources/exclude-vocab/<lang>.txt if needed.
+# Add noise terms to resources/exclude-vocab/<lang>.txt if needed, then rebuild vocab + eligible texts:
+#   make topic-training-apply-exclusions-<lang> CFG=<cfg> TOPIC_TRAIN_FORCE_S3_OVERWRITE=TRUE
 
 # 3. Train topic models (sample -> MALLET import -> LDA train -> descriptions -> LLM labels -> smoke inference):
 ./scripts/train-v3.0.0.sh
@@ -516,13 +517,15 @@ After the script completes, **review the diagnostic vocab output** for each lang
 - `topic-training-singleton-lemmas-<lang>` output — lemmas appearing in only one document
 - `topic-training-rare-docfreq-negative-lemmas-<lang>` output — rare lemmas that are likely noise
 
-Update `resources/exclude-vocab/` with any additional terms to exclude, then rerun vocabulary for that language:
+Update `resources/exclude-vocab/` with any additional terms to exclude, then rebuild the vocabulary **and** the eligible texts for that language (this replaces the existing S3 artifacts):
 
 ```bash
-make topic-training-vocab-de \
+make topic-training-apply-exclusions-de \
   CFG=configs/config-topic-training-tm-de-all-v3.0.mk \
-  TOPIC_TRAIN_ADDITIONAL_EXCLUDE_VOCAB_de=resources/exclude-vocab/my-extra-exclusions.txt
+  TOPIC_TRAIN_FORCE_S3_OVERWRITE=TRUE
 ```
+
+Eligible texts are filtered by the vocabulary, so rebuilding the vocabulary alone does not change the training data. Sampling stops with an error if the eligible texts are older than the vocabulary.
 
 ### Step 2 — Training (sample + MALLET import + train + describe + smoke-infer)
 
@@ -538,7 +541,7 @@ TOPIC_TRAIN_BUCKET=132-component-final \
 
 Logs are written to `logs/train-v3.0.0-<lang>-<timestamp>.log`.
 
-Make stamp files ensure already-completed steps are skipped on re-runs. To force a specific step to re-run, delete the corresponding stamp file in `build.d/`.
+Completed steps are not skipped on re-runs. The exception is the MALLET import, which is reused while it is newer than the sample. Existing S3 outputs stop a step unless `TOPIC_TRAIN_FORCE_S3_OVERWRITE=TRUE`.
 
 ### Step 3 — Build inference bundles
 

@@ -18,6 +18,7 @@ from urllib.parse import urlparse
 from s3_overwrite import add_force_s3_overwrite_argument, assert_can_write_uri
 from impresso_cookbook import get_s3_client, get_timestamp, get_transport_params, setup_logging  # type: ignore
 from smart_open import open as smart_open  # type: ignore
+from uri_freshness import is_fresh
 
 log = logging.getLogger(__name__)
 
@@ -110,6 +111,13 @@ def main() -> int:
     parser.add_argument("--strata", default="newspaper,decade")
     parser.add_argument("--min-per-stratum", type=int, default=0)
     parser.add_argument("--max-per-stratum", type=int)
+    parser.add_argument(
+        "--vocab",
+        help=(
+            "Vocabulary the eligible texts were filtered with. If given, fail when "
+            "any input is older than it."
+        ),
+    )
     parser.add_argument("--output", required=True)
     parser.add_argument("--manifest-output", required=True)
     parser.add_argument("--run-id", required=True)
@@ -131,6 +139,19 @@ def main() -> int:
     if not inputs:
         log.error("No input files found")
         return 2
+
+    if args.vocab:
+        stale = [path for path in inputs if not is_fresh(path, args.vocab)]
+        if stale:
+            log.error(
+                "%d of %d eligible file(s) are older than %s, e.g. %s. "
+                "Re-extract the eligible texts before sampling.",
+                len(stale),
+                len(inputs),
+                args.vocab,
+                stale[0],
+            )
+            return 2
 
     assert_can_write_uri(args.output, force_s3_overwrite=args.force_s3_overwrite)
     assert_can_write_uri(

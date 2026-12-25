@@ -357,7 +357,9 @@ def main():
         log.error("Processing failed: %s", e, exc_info=True)
         if options.debug:
             raise
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

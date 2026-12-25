@@ -19,9 +19,9 @@
 # After this script completes, review the diagnostic output files:
 #   - topic-training-singleton-lemmas-<lang>
 #   - topic-training-rare-docfreq-negative-lemmas-<lang>
-# Then update the exclude-vocab files in resources/exclude-vocab/ and rerun
-# topic-training-vocab-<lang> with TOPIC_TRAIN_ADDITIONAL_EXCLUDE_VOCAB_<lang>=<path>
-# before running train-v3.0.0.sh.
+# If you change the exclude-vocab files in resources/exclude-vocab/, run
+# topic-training-apply-exclusions-<lang> with TOPIC_TRAIN_FORCE_S3_OVERWRITE=TRUE
+# (rebuilds vocabulary and eligible texts) before running train-v3.0.0.sh.
 #
 # Logs: logs/prepare-v3.0.0-<timestamp>.log (combined stdout+stderr)
 
@@ -78,6 +78,6 @@ echo ""
 echo "NEXT STEPS:"
 echo "  1. Review diagnostic vocab files produced by each language."
 echo "  2. Update resources/exclude-vocab/ exclude lists as needed."
-echo "  3. Rerun topic-training-vocab-<lang> with updated exclusions."
+echo "  3. If exclusions changed: make topic-training-apply-exclusions-<lang> CFG=<cfg> TOPIC_TRAIN_FORCE_S3_OVERWRITE=TRUE"
 echo "  4. Then run: ./scripts/train-v3.0.0.sh"
 echo "========================================"
