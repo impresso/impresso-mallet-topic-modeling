@@ -9,3 +9,8 @@ testbuild/
 *.d
 .env_java
 .env*
+
+# Local, untracked state
+/docs/
+/legacy-topic-modeling-mk
+/resources/lemmatization/

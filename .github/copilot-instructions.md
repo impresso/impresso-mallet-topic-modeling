@@ -38,10 +38,10 @@ S3 (topics/*.jsonl.bz2)
 
 ## Technology Stack
 
-- **Python 3.11** (enforced in Pipfile)
+- **Python 3.11** (pinned in `.python-version`)
 - **MALLET** (Java-based, wrapper script in `mallet/bin/mallet`)
 - **Dependencies**:
-  - `impresso-mallet-lda` (git dependency from impresso org, installed via Pipfile)
+  - `impresso-mallet-lda` (git dependency from impresso org, locked in `requirements.txt`)
   - `smart-open[s3]` for transparent local/S3 file I/O
   - `boto3==1.35.95` (pinned version for S3 operations)
 - **Build System**: GNU Make (via cookbook submodule)
@@ -128,7 +128,7 @@ $(LOCAL_PATH_TOPICS)/%.jsonl.bz2: $(LOCAL_PATH_LINGPROC)/%.jsonl.bz2
 
 ```bash
 # Install dependencies
-pipenv install  # Uses Python 3.11, installs impresso-mallet-lda from git
+uv venv --python 3.11 && uv pip sync requirements.txt
 
 # Verify MALLET
 ./mallet/bin/mallet --help
@@ -224,7 +224,7 @@ make LOGGING_LEVEL=DEBUG  # Enable debug output
 
 1. **MALLET errors**: Check Java heap size (`MEMORY` env var), verify input format
 2. **S3 access**: Test with `aws s3 ls s3://bucket/` or `make test-aws` in cookbook
-3. **Import errors**: Verify `pipenv install` completed, check `impresso-mallet-lda` git dependency
+3. **Import errors**: Verify `uv pip sync requirements.txt` completed, check `impresso-mallet-lda` git dependency
 4. **Empty outputs**: Check POS tag filters (`--pos-tags`), language filters (`--languages`)
 5. **Makefile issues**: Use `LOGGING_LEVEL=DEBUG`, check `$(call LocalToS3,...)` path conversion
 

@@ -60,7 +60,7 @@ Supported languages include **German (`de`)**, **French (`fr`)**, **English (`en
 ## 2. Environment & Prerequisites
 
 ### System Requirements
-- **Python**: 3.11 (`pipenv` is used to manage virtual environments and dependencies)
+- **Python**: 3.11 ([uv](https://docs.astral.sh/uv/) manages the virtual environment and dependencies)
 - **Java**: JDK 8+ or JDK 11+ (both `java` and `javac` are required; `javac` compiles `lib/CreateMinimalMalletFile.java`)
 - **GNU Parallel**: Required for parallel newspaper extraction across CPUs
 - **GNU Make / remake**: On macOS, default `/usr/bin/make` is outdated (3.81). Install and use `remake` (`brew install remake`)
@@ -93,14 +93,15 @@ sudo apt install -y python3.11 python3.11-venv python3-pip openjdk-17-jdk \
 git clone https://github.com/impresso/impresso-mallet-topic-modeling.git
 cd impresso-mallet-topic-modeling
 
-# 2. Install dependencies using Pipenv
-pipenv install
+# 2. Create .venv/ and install the locked dependencies with uv
+uv venv --python 3.11
+uv pip sync requirements.txt
 ```
 
 Verify your environment:
 ```bash
 # Verify Python scripts compile
-pipenv run python -m py_compile lib/*.py
+uv run python -m py_compile lib/*.py
 
 # Verify MALLET 2.1.0 binary
 ./mallet-2.1.0/bin/mallet --help
@@ -135,7 +136,7 @@ mkdir -p build.d/quickstart
   --topic-word-weights-file build.d/quickstart/sample.topicwordweights
 
 # 4. Convert topic word weights into structured topic descriptions
-pipenv run python lib/mallet2topic_description_json.py \
+uv run python lib/mallet2topic_description_json.py \
   build.d/quickstart/sample.topicwordweights \
   -N 5 \
   -L en \
