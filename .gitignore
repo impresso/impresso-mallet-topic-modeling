@@ -14,3 +14,5 @@ testbuild/
 /docs/
 /legacy-topic-modeling-mk
 /resources/lemmatization/
+__pycache__/
+*.pyc

@@ -90,7 +90,7 @@ sudo apt install -y python3.11 python3.11-venv python3-pip openjdk-17-jdk \
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/impresso/impresso-mallet-topic-modeling.git
+git clone --recurse-submodules https://github.com/impresso/impresso-mallet-topic-modeling.git
 cd impresso-mallet-topic-modeling
 
 # 2. Create .venv/ and install the locked dependencies with uv
