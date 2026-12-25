@@ -411,7 +411,7 @@ Top-level dependencies are listed in `requirements.in`; the fully pinned lock fi
 - **impresso-mallet-lda** - Impresso-specific MALLET utilities (git dependency)
 - **python-dotenv** - Environment variable management
 - **smart-open[s3]** - Unified interface for local/S3 file operations
-- **boto3** (==1.35.95) - AWS SDK for S3 operations
+- **boto3** (==1.43.117) - AWS SDK for S3 operations
 - **jq**, **ujson** - JSON processing
 - **openai** - LLM topic labeling
 

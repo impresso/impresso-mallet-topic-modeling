@@ -4,7 +4,7 @@
 impresso-mallet-lda @ git+https://github.com/impresso/impresso-mallet-topic-inference.git@main#subdirectory=lib
 python-dotenv
 smart-open[s3]
-boto3==1.35.95
+boto3==1.43.117
 jq
 ujson
 openai
