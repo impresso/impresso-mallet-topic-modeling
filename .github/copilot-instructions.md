@@ -43,7 +43,7 @@ S3 (topics/*.jsonl.bz2)
 - **Dependencies**:
   - `impresso-mallet-lda` (git dependency from impresso org, locked in `requirements.txt`)
   - `smart-open[s3]` for transparent local/S3 file I/O
-  - `boto3==1.35.95` (pinned version for S3 operations)
+  - `boto3==1.43.117` (pinned version for S3 operations)
 - **Build System**: GNU Make (via cookbook submodule)
 
 ## Critical Conventions
@@ -191,7 +191,7 @@ make LOGGING_LEVEL=DEBUG  # Enable debug output
 
 ### Dependencies Management
 
-- **Pinned**: `boto3==1.35.95` (for S3 API stability)
+- **Pinned**: `boto3==1.43.117` (for S3 API stability)
 - **Git Dependency**: `impresso-mallet-lda` from `impresso/impresso-mallet-topic-inference` repo
 - **Development**: No dev-packages currently defined
 
