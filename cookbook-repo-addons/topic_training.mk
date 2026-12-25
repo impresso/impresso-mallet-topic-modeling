@@ -215,7 +215,8 @@ help-topic-training:
 	@echo "  make topic-training-singleton-lemmas-<lang> TOPIC_TRAIN_SINGLETON_DOC_FREQ_MAX=2"
 	@echo "  make topic-training-rare-docfreq-negative-lemmas-<lang>"
 	@echo "  make topic-training-vocab-<lang> TOPIC_TRAIN_ADDITIONAL_EXCLUDE_VOCAB_<lang>=s3://..."
-	@echo "  make topic-training-prepare-<lang>  # vocab + eligible + diagnostics (review output, then rerun vocab with exclusions)"
+	@echo "  make topic-training-prepare-<lang>  # vocab + eligible + diagnostics (review output, then apply exclusions)"
+	@echo "  make topic-training-apply-exclusions-<lang> TOPIC_TRAIN_FORCE_S3_OVERWRITE=TRUE  # rebuild vocab + eligible texts"
 	@echo "  make topic-training-sample-<lang>"
 	@echo "  make topic-training-import-<lang>"
 	@echo "  make topic-training-train-<lang>"
@@ -330,7 +331,7 @@ topic-training-eligible-newspaper:
 	@test -n "$(LNG)" || (echo "LNG is required"; exit 2)
 	@test -n "$(NEWSPAPER)" || (echo "NEWSPAPER is required"; exit 2)
 	$(PYTHON) lib/extract_eligible_texts.py \
-		--s3-prefix $(TOPIC_TRAIN_LINGPROC_S3_PREFIX)/$(NEWSPAPER) \
+		--s3-prefix $(TOPIC_TRAIN_LINGPROC_S3_PREFIX)/$(NEWSPAPER)/ \
 		--input-suffix $(TOPIC_TRAIN_INPUT_SUFFIX) \
 		--vocab $(call topic_train_vocab_s3,$(LNG)) \
 		--char-normalization $(call topic_train_char_normalization_s3,$(LNG)) \
@@ -395,24 +396,35 @@ topic-training-sample-%: FORCE
 		--strata $(TOPIC_TRAIN_SAMPLE_STRATA) \
 		--min-per-stratum $(TOPIC_TRAIN_SAMPLE_MIN_PER_STRATUM) \
 		$(if $(TOPIC_TRAIN_SAMPLE_MAX_PER_STRATUM),--max-per-stratum $(TOPIC_TRAIN_SAMPLE_MAX_PER_STRATUM),) \
+		--vocab $(call topic_train_vocab_s3,$*) \
 		--output $(call topic_train_sample_s3,$*) \
 		--manifest-output $(call topic_train_sample_manifest_s3,$*) \
 		--run-id $(TOPIC_TRAIN_RUN_ID) \
 		--language $* \
 		--force-s3-overwrite $(TOPIC_TRAIN_FORCE_S3_OVERWRITE)
 
+# Reuse the local MALLET import and the S3 copy only while they are at least as new as
+# the S3 sample. uri_freshness.py exits 0 (fresh), 3 (missing/stale) or 2 (error);
+# "|| status" keeps the recipe alive under "set -e".
 topic-training-import-%: FORCE
 	@mkdir -p $(LOCAL_TOPIC_TRAIN_BASE_PATH)/sample $(LOCAL_TOPIC_TRAIN_BASE_PATH)/mallet
-	@if [ -s "$(call topic_train_sample_mallet_local,$*)" ]; then \
+	@status=0; $(PYTHON) lib/uri_freshness.py $(call topic_train_sample_mallet_local,$*) $(call topic_train_sample_s3,$*) || status=$$?; \
+	if [ $$status -eq 0 ]; then \
 		echo "Using existing local MALLET sample: $(call topic_train_sample_mallet_local,$*)"; \
-	else \
+	elif [ $$status -eq 3 ]; then \
 		$(PYTHON) lib/copy_uri.py --force-s3-overwrite $(TOPIC_TRAIN_FORCE_S3_OVERWRITE) $(call topic_train_sample_s3,$*) $(call topic_train_sample_local,$*) && \
 		MEMORY=$(MALLET_STD_MEMORY) MALLET_MEMORY=$(MALLET_STD_MEMORY) $(MALLET) import-file \
 			--input $(call topic_train_sample_local,$*) \
-			--output $(call topic_train_sample_mallet_local,$*) \
-			--keep-sequence; \
-	fi
-	$(PYTHON) lib/copy_uri.py --skip-existing --force-s3-overwrite $(TOPIC_TRAIN_FORCE_S3_OVERWRITE) $(call topic_train_sample_mallet_local,$*) $(call topic_train_sample_mallet_s3,$*)
+			--output $(call topic_train_sample_mallet_local,$*).tmp \
+			--keep-sequence && \
+		mv -f $(call topic_train_sample_mallet_local,$*).tmp $(call topic_train_sample_mallet_local,$*); \
+	else exit $$status; fi
+	@status=0; $(PYTHON) lib/uri_freshness.py $(call topic_train_sample_mallet_s3,$*) $(call topic_train_sample_s3,$*) || status=$$?; \
+	if [ $$status -eq 0 ]; then \
+		echo "S3 MALLET sample is up to date: $(call topic_train_sample_mallet_s3,$*)"; \
+	elif [ $$status -eq 3 ]; then \
+		$(PYTHON) lib/copy_uri.py --force-s3-overwrite $(TOPIC_TRAIN_FORCE_S3_OVERWRITE) $(call topic_train_sample_mallet_local,$*) $(call topic_train_sample_mallet_s3,$*); \
+	else exit $$status; fi
 
 topic-training-train-%: topic-training-import-% FORCE
 	@mkdir -p $(LOCAL_TOPIC_TRAIN_BASE_PATH)/models $(LOCAL_TOPIC_TRAIN_BASE_PATH)/metadata
@@ -567,13 +579,20 @@ topic-training-publish-%: FORCE
 # topic-training-prepare-% runs the full preparation pipeline up to and including diagnostic
 # analysis of rare lemmas. After this target completes, review the word lists produced by
 # topic-training-singleton-lemmas-% and topic-training-rare-docfreq-negative-lemmas-%, then
-# rerun  make topic-training-vocab-<lang> TOPIC_TRAIN_ADDITIONAL_EXCLUDE_VOCAB_<lang>=<path>
-# before proceeding to topic-training-sample-% / topic-training-all-%.
+# apply the updated exclusions with topic-training-apply-exclusions-<lang> before
+# proceeding to topic-training-from-sample-%.
 topic-training-prepare-%: FORCE
 	$(MAKE) topic-training-vocab-$*
 	$(MAKE) topic-training-eligible-$* COLLECTION_JOBS=$(COLLECTION_JOBS) MAX_LOAD=$(MAX_LOAD)
 	$(MAKE) topic-training-singleton-lemmas-$*
 	$(MAKE) topic-training-rare-docfreq-negative-lemmas-$*
+
+# Rebuild the vocabulary with the reviewed exclusions AND re-extract the eligible texts,
+# which are filtered by it. Replaces artifacts from topic-training-prepare-%, so it needs
+# TOPIC_TRAIN_FORCE_S3_OVERWRITE=TRUE.
+topic-training-apply-exclusions-%: FORCE
+	$(MAKE) topic-training-vocab-$*
+	$(MAKE) topic-training-eligible-$* COLLECTION_JOBS=$(COLLECTION_JOBS) MAX_LOAD=$(MAX_LOAD)
 
 topic-training-all-%: FORCE
 	$(MAKE) topic-training-vocab-$*

@@ -92,6 +92,7 @@ The main targets are:
 - `topic-training-singleton-lemmas-LANG`
 - `topic-training-rare-docfreq-negative-lemmas-LANG`
 - `topic-training-prepare-LANG`
+- `topic-training-apply-exclusions-LANG`
 - `topic-training-sample-LANG`
 - `topic-training-import-LANG`
 - `topic-training-train-LANG`
@@ -107,6 +108,9 @@ The main targets are:
 
 `topic-training-prepare-LANG` builds vocabulary and eligible texts, then runs
 rare-lemma diagnostics. Review those diagnostics and exclusions before training.
+After changing exclusions, run `topic-training-apply-exclusions-LANG`: it rebuilds
+the vocabulary and the eligible texts filtered by it. Sampling fails if eligible
+texts are older than the vocabulary.
 `topic-training-from-sample-LANG` starts with sampling existing eligible texts;
 `topic-training-all-LANG` also rebuilds vocabulary and eligible texts. Both end
 with labeling and smoke inference; publishing is a separate target.
@@ -234,6 +238,7 @@ ci_id<TAB>DUMMY<TAB>lemma1 lemma2 lemma3 ...
 Low-risk checks:
 
 ```bash
+pipenv run python -m unittest discover -s tests
 pipenv run python -m py_compile lib/*.py
 remake help-topic-training
 ./mallet/bin/mallet --help

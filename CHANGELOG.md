@@ -7,6 +7,16 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Fixed
+
+- Reviewed vocabulary exclusions now reach the training data: new target
+  `topic-training-apply-exclusions-<lang>` rebuilds vocabulary and eligible texts, and
+  sampling fails if eligible texts are older than the vocabulary.
+- MALLET import no longer reuses a local or S3 `.sample.mallet` older than the sample.
+- Eligible extraction no longer reads newspapers whose name merely starts with the
+  requested one (e.g. `BNL/keiseckerinfo` for `BNL/keisecker`).
+- `mallet2topic_assignment_jsonl.py` exits non-zero when processing fails.
+
 ### Added
 
 - Training publish now builds an inference-facing bundle under
