@@ -16,6 +16,10 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - Eligible extraction no longer reads newspapers whose name merely starts with the
   requested one (e.g. `BNL/keiseckerinfo` for `BNL/keisecker`).
 - `mallet2topic_assignment_jsonl.py` exits non-zero when processing fails.
+- `topic-training-publish-<lang>` works after the inference bundle was already built:
+  uploads skip identical S3 files, and only differing files need
+  `TOPIC_TRAIN_FORCE_S3_OVERWRITE=TRUE`.
+- A missing include/exclude vocabulary file is now an error instead of an empty list.
 
 ### Added
 

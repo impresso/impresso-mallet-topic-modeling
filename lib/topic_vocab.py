@@ -24,7 +24,9 @@ def read_word_file(path: str | None, lower: bool = True) -> set[str]:
     if not path:
         return set()
     if not path.startswith("s3://") and not Path(path).exists():
-        return set()
+        raise FileNotFoundError(
+            f"word list not found: {path} (create an empty file if there is nothing to list)"
+        )
 
     words: set[str] = set()
     with smart_open(path, "r", encoding="utf-8", transport_params=get_transport_params(path)) as handle:

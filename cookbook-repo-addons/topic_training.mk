@@ -405,6 +405,8 @@ topic-training-sample-%: FORCE
 
 # Reuse the local MALLET import and the S3 copy only while they are at least as new as
 # the S3 sample. uri_freshness.py exits 0 (fresh), 3 (missing/stale) or 2 (error);
+# A current S3 copy is downloaded rather than re-imported: each import gets new internal
+# IDs, which would make the derived inference .pipe differ between machines.
 # "|| status" keeps the recipe alive under "set -e".
 topic-training-import-%: FORCE
 	@mkdir -p $(LOCAL_TOPIC_TRAIN_BASE_PATH)/sample $(LOCAL_TOPIC_TRAIN_BASE_PATH)/mallet
@@ -412,11 +414,16 @@ topic-training-import-%: FORCE
 	if [ $$status -eq 0 ]; then \
 		echo "Using existing local MALLET sample: $(call topic_train_sample_mallet_local,$*)"; \
 	elif [ $$status -eq 3 ]; then \
-		$(PYTHON) lib/copy_uri.py --force-s3-overwrite $(TOPIC_TRAIN_FORCE_S3_OVERWRITE) $(call topic_train_sample_s3,$*) $(call topic_train_sample_local,$*) && \
-		MEMORY=$(MALLET_STD_MEMORY) MALLET_MEMORY=$(MALLET_STD_MEMORY) $(MALLET) import-file \
-			--input $(call topic_train_sample_local,$*) \
-			--output $(call topic_train_sample_mallet_local,$*).tmp \
-			--keep-sequence && \
+		$(PYTHON) lib/copy_uri.py --force-s3-overwrite $(TOPIC_TRAIN_FORCE_S3_OVERWRITE) $(call topic_train_sample_s3,$*) $(call topic_train_sample_local,$*) || exit $$?; \
+		s3_status=0; $(PYTHON) lib/uri_freshness.py $(call topic_train_sample_mallet_s3,$*) $(call topic_train_sample_s3,$*) || s3_status=$$?; \
+		if [ $$s3_status -eq 0 ]; then \
+			$(PYTHON) lib/copy_uri.py $(call topic_train_sample_mallet_s3,$*) $(call topic_train_sample_mallet_local,$*).tmp || exit $$?; \
+		elif [ $$s3_status -eq 3 ]; then \
+			MEMORY=$(MALLET_STD_MEMORY) MALLET_MEMORY=$(MALLET_STD_MEMORY) $(MALLET) import-file \
+				--input $(call topic_train_sample_local,$*) \
+				--output $(call topic_train_sample_mallet_local,$*).tmp \
+				--keep-sequence || exit $$?; \
+		else exit $$s3_status; fi; \
 		mv -f $(call topic_train_sample_mallet_local,$*).tmp $(call topic_train_sample_mallet_local,$*); \
 	else exit $$status; fi
 	@status=0; $(PYTHON) lib/uri_freshness.py $(call topic_train_sample_mallet_s3,$*) $(call topic_train_sample_s3,$*) || status=$$?; \
@@ -538,13 +545,15 @@ topic-training-inference-config-%: FORCE
 		--char-normalization $(notdir $(call topic_train_inference_char_normalization_local)) \
 		--topic-description $(notdir $(call topic_train_inference_description_local))
 
+# Uploads skip identical S3 files, so bundle and publish can be repeated without
+# TOPIC_TRAIN_FORCE_S3_OVERWRITE=TRUE; files that differ still need it.
 topic-training-inference-bundle-%: topic-training-inference-pipe-% topic-training-inference-config-% FORCE
 	$(PYTHON) lib/copy_uri.py --force-s3-overwrite $(TOPIC_TRAIN_FORCE_S3_OVERWRITE) \
 		$(call topic_train_inferencer_s3,$*) $(call topic_train_inference_inferencer_local) \
 		$(call topic_train_vocab_s3,$*) $(call topic_train_inference_vocab_local) \
 		$(call topic_train_char_normalization_s3,$*) $(call topic_train_inference_char_normalization_local) \
 		$(call topic_train_description_s3,$*) $(call topic_train_inference_description_local)
-	$(PYTHON) lib/copy_uri.py --force-s3-overwrite $(TOPIC_TRAIN_FORCE_S3_OVERWRITE) \
+	$(PYTHON) lib/copy_uri.py --skip-identical --force-s3-overwrite $(TOPIC_TRAIN_FORCE_S3_OVERWRITE) \
 		$(call topic_train_inference_config_local) $(call topic_train_inference_config_s3) \
 		$(call topic_train_inference_pipe_local) $(call topic_train_inference_pipe_s3) \
 		$(call topic_train_inference_inferencer_local) $(call topic_train_inference_inferencer_s3) \
@@ -554,7 +563,7 @@ topic-training-inference-bundle-%: topic-training-inference-pipe-% topic-trainin
 
 topic-training-publish-%: FORCE
 	$(MAKE) topic-training-inference-bundle-$*
-	$(PYTHON) lib/copy_uri.py --force-s3-overwrite $(TOPIC_TRAIN_FORCE_S3_OVERWRITE) \
+	$(PYTHON) lib/copy_uri.py --skip-identical --force-s3-overwrite $(TOPIC_TRAIN_FORCE_S3_OVERWRITE) \
 		$(call topic_train_vocab_s3,$*) $(call topic_train_final_vocab_s3,$*) \
 		$(call topic_train_vocab_meta_s3,$*) $(call topic_train_final_vocab_meta_s3,$*) \
 		$(call topic_train_sample_manifest_s3,$*) $(call topic_train_final_sample_manifest_s3,$*) \
@@ -568,7 +577,7 @@ topic-training-publish-%: FORCE
 		$(call topic_train_labels_s3,$*) $(call topic_train_final_labels_s3,$*) \
 		$(call topic_train_smoke_assignment_s3,$*) $(call topic_train_final_smoke_assignment_s3,$*) \
 		$(call topic_train_metadata_s3,$*) $(call topic_train_final_metadata_s3,$*)
-	$(PYTHON) lib/copy_uri.py --force-s3-overwrite $(TOPIC_TRAIN_FORCE_S3_OVERWRITE) \
+	$(PYTHON) lib/copy_uri.py --skip-identical --force-s3-overwrite $(TOPIC_TRAIN_FORCE_S3_OVERWRITE) \
 		$(call topic_train_inference_config_s3) $(call topic_train_final_inference_config_s3) \
 		$(call topic_train_inference_pipe_s3) $(call topic_train_final_inference_pipe_s3) \
 		$(call topic_train_inference_inferencer_s3) $(call topic_train_final_inference_inferencer_s3) \

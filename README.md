@@ -525,6 +525,8 @@ make topic-training-apply-exclusions-de \
   TOPIC_TRAIN_FORCE_S3_OVERWRITE=TRUE
 ```
 
+Every configured exclusion file must exist (it may be empty); a missing file stops the vocabulary build.
+
 Eligible texts are filtered by the vocabulary, so rebuilding the vocabulary alone does not change the training data. Sampling stops with an error if the eligible texts are older than the vocabulary.
 
 ### Step 2 — Training (sample + MALLET import + train + describe + smoke-infer)
@@ -573,6 +575,8 @@ make topic-training-all-de CFG=configs/config-topic-training-tm-de-all-v3.0.mk
 # Publish after review
 make topic-training-publish-de CFG=configs/config-topic-training-tm-de-all-v3.0.mk
 ```
+
+Bundling and publishing can be repeated safely: files already on S3 with identical content are skipped. If a file differs, the run stops before copying that group of files unless `TOPIC_TRAIN_FORCE_S3_OVERWRITE=TRUE`.
 
 Publishing also creates a flat inference bundle under:
 
