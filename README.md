@@ -55,9 +55,11 @@ This project facilitates topic modeling workflows for historical newspaper data 
 1. Clone the repository:
 
 ```bash
-git clone <repository-url>
+git clone --recurse-submodules <repository-url>
 cd impresso-mallet-topic-modeling
 ```
+
+If you already cloned without submodules, fetch the `cookbook/` submodule with `git submodule update --init`.
 
 2. Create the virtual environment and install the locked dependencies with uv:
 
