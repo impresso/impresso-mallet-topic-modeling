@@ -16,3 +16,5 @@ testbuild/
 /resources/lemmatization/
 __pycache__/
 *.pyc
+/impresso-linguistic-processing-cookbook
+/impresso-mallet-topic-inference
